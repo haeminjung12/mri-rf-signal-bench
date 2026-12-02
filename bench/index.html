@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MR Engineering · Signal bench</title>
+<link rel="stylesheet" href="/bench.css">
+<main class="workstation">
+<header>
+ <div class="brand"><h1 id="heading">RF signal bench</h1></div>
+ <a class="course-link" href="/labs">Course labs</a>
+</header>
+<div class="work-area"><aside class="section-rail"><h2 class="rail-title">Sections</h2><nav aria-label="Bench views"><button id="benchTab" class="active" aria-pressed="true">Hardware bench</button><button id="spinTab" aria-pressed="false">Magnetization vectors</button><button id="lessonTab" aria-pressed="false">NMR experiment</button><button id="coilDesignTab" aria-pressed="false">RF coil</button><button id="projectionTab" aria-pressed="false">Projection Reconstruction Imaging</button><button id="phaseEncodingTab" aria-pressed="false">Phase encoding</button></nav><div class="lesson-scenes" role="group" aria-label="Lesson scene">
+  <button data-scene="uniform" aria-pressed="true">1 · Excitation &amp; FID</button>
+  <button data-scene="dispersed" aria-pressed="false">2 · Spin dephasing</button>
+  <button data-scene="refocused" aria-pressed="false">3 · Spin echo</button>
+ </div></aside><div class="work-center">
+<section id="imaging" hidden aria-label="Spatial encoding">
+ <div class="panelhead spread"><h2 id="imageTitle">Projection Reconstruction Imaging</h2></div>
+ <div class="timebar"><button id="imagePlay">▶ Play</button><input id="imageTime" type="range" aria-label="Imaging sequence playhead" step=".001"><output id="imageClock"></output></div>
+ <div class="scan-layout">
+  <figure class="spin-panel"><figcaption id="spinMapTitle">Voxel magnetization</figcaption><canvas id="scanSpins" tabindex="0" title="Arrow length shows magnetization relative to equilibrium. Drag to rotate. Scroll to zoom." aria-label="3D magnetization vectors colored by applied field offset. Use arrow keys to rotate and plus or minus to zoom."></canvas></figure>
+  <figure class="timing-panel"><figcaption>Pulse sequence</figcaption><canvas id="imageTiming" aria-label="Pulse sequence and acquisition gate at the selected time"></canvas><small id="sliceTiming" hidden></small></figure>
+  <figure class="echo-panel"><figcaption class="receiver-heading"><select id="receiverView" aria-label="Imaging receiver stage"><option value="if">IF OUT · ADC samples</option><option value="spectrum">IF spectrum · receive band</option><option value="iq" selected>Demodulated echo · I/Q</option></select><select id="receiverScale" aria-label="Receiver voltage range"><option value="100">100 µV</option><option value="1000">1 mV</option><option value="10000" selected>10 mV</option><option value="100000">100 mV</option><option value="1000000">1 V</option></select></figcaption><canvas id="imageEcho" aria-label="Imaging receiver samples"></canvas></figure>
+ </div>
+ <div class="scan-results">
+  <figure class="projection-only profile-panel"><figcaption id="profileTitle">Projection profile</figcaption><canvas id="profileImage" aria-label="Projection recovered from this angle’s echo"></canvas></figure>
+  <figure class="samples-panel"><figcaption><span id="dataTitle">Sinogram</span></figcaption><canvas id="acquiredImage" aria-label="Acquired samples and selected acquisition"></canvas></figure>
+  <figure class="recon-panel"><figcaption><span id="reconTitle">Reconstruction</span></figcaption><div class="image-empty" id="reconEmpty"></div><canvas id="reconImage" aria-label="Reconstruction from acquired data"></canvas></figure>
+ </div>
+ <details id="imageDetails"><summary>Additional plots</summary><div class="scan-extras">  <figure class="sum-panel"><figcaption>Common origin and vector sum</figcaption><canvas id="spinSum" aria-label="Voxel contributions at a common origin and their vector sum"></canvas></figure>  <figure class="projection-only radial-panel"><figcaption>Radial lines through k-space</figcaption><canvas id="radialPlot" aria-label="Acquired radial trajectories and current gradient moment"></canvas></figure></div></details>
+ <p id="imageStatus" role="status"></p>
+</section>
+<section id="coilDesign" hidden aria-label="Lab 5 RF coil design">
+ <div class="coil-figures">
+  <section><div class="panelhead spread"><h2>Solenoid winding</h2></div>
+   <canvas id="windingFigure" aria-label="Single-layer winding, length and former diameter"></canvas>
+   <dl id="windingReadout" class="coil-readout"></dl></section>
+  <section><div class="panelhead spread"><h2>Matching network</h2></div>
+   <canvas id="networkFigure" aria-label="Series C2 feeding C1 in parallel with the series resistance and inductance of the coil"></canvas>
+   <dl id="networkReadout" class="coil-readout"></dl></section>
+ </div>
+ <section class="coil-sweep"><div class="panelhead spread"><h2>Reflection coefficient · S₁₁</h2></div>
+  <canvas id="coilSweep" aria-label="Simulated S11 in decibels from 3.0 to 3.6 MHz"></canvas>
+  <dl id="sweepReadout" class="coil-readout"></dl></section>
+ <p id="coilMessage" role="status"></p>
+</section>
+<section id="lesson" hidden aria-label="NMR experiment">
+ 
+ <div class="lesson-intro"><p id="lessonCaption"></p></div>
+ 
+ 
+ <div class="lesson-panels">
+  <section><div class="panelhead spread"><h2>Transmit &amp; receive · reference experiment</h2></div>
+   <canvas id="lessonTraces" aria-label="Transmit drive and induced receiver waveform inside its envelope"></canvas>
+   </section>
+  <section class="packet-comparison"><div class="panelhead spread"><h2>Magnetization vectors</h2></div>
+   <div class="packet-pair"><div><h3>Common origin</h3><canvas id="lessonVectors" aria-label="Magnetization vectors sharing one origin"></canvas></div>
+    <div><h3>Planar array</h3><canvas id="lessonArray" aria-label="The same magnetization vectors at separate positions on a reference plane"></canvas></div></div>
+   <div class="lesson-foot"><span class="packet-key">Vectors</span><span class="net-key">Net magnetization</span></div></section>
+ </div>
+ <p id="lessonStatus" role="status"></p>
+</section>
+
+<div class="columns" id="bench">
+ <section class="patch"><div class="spread panelhead"><h2>RF transmit and receive front end</h2></div>
+ <div id="nodes"><canvas id="wiremap" aria-hidden="true"></canvas></div><div class="patchfoot"><span class="read" id="pathState"></span></div></section>
+ <section class="scope"><div class="spread panelhead"><h2 title="Python signals. Each channel has its own scale.">Oscilloscope</h2><div class="row probeSelector"><span>Channel</span><button id="A" aria-label="Select scope channel A" aria-pressed="true">A</button><button id="B" aria-label="Select scope channel B" aria-pressed="false">B</button></div><label class="timebase-control">Timebase<select id="view" aria-label="Scope timebase"><option value="carrier">Carrier · 16 µs</option><option selected value="envelope">Envelope</option></select></label></div>
+ <canvas id="scope" aria-label="Two selected signal traces at the shared cursor"></canvas>
+ <div id="readout" aria-label="Probe values at the cursor">
+ <div class="measure a"><b>A</b><span><span id="AName"></span><small id="AScale" style="display:block"></small></span><output id="AValue"></output></div>
+ <div class="measure b"><b>B</b><span><span id="BName"></span><small id="BScale" style="display:block"></small></span><output id="BValue"></output></div>
+ </div><div class="scope-status" id="scopeStatus" title="Simulated receiver. The reference winding gives 180° at 1 V peak for 500 µs. Pickup is 10 µV per unit reference magnetization, RF filter insertion is 1 dB, and LF gain is 2. RX peak is the largest modeled receive envelope after the refocusing pulse."></div></section></div>
+<div id="hardwareExperiments">
+ <details id="fieldExperiment"><summary>Resonance search &amp; DC shimming</summary>
+  <div class="field-lab-controls">
+   <label>Magnet B₀ (mT)<input id="fieldB0" type="number" step="any" required></label>
+   <label>W1 frequency (kHz)<input id="fieldRf" type="number" step="any" required></label>
+   <label>X shim (V DC)<input id="fieldShimX" type="number" min="-0.1" max="0.1" value="0" step="0.001" required></label>
+   <label>Z shim (V DC)<input id="fieldShimZ" type="number" min="-0.1" max="0.1" value="0" step="0.001" required></label>
+   <label><input id="fieldEnabled" type="checkbox">Use this field in hardware &amp; imaging</label>
+  </div>
+  <div class="field-lab-plots">
+   <figure><figcaption>Echo at TE versus W1 frequency</figcaption><canvas id="fieldSweepPlot" aria-label="Measured echo magnitude versus transmit frequency"></canvas>
+    <div class="field-sweep-controls"><label>Start (kHz)<input id="fieldStart" type="number" step="any" value="3290" required></label><label>Stop (kHz)<input id="fieldStop" type="number" step="any" value="3310" required></label><label>Step (Hz)<input id="fieldStep" type="number" min="1" step="1" value="500" required></label><button type="button" id="runFieldSweep">Sweep W1</button></div>
+    <output id="fieldPeak"></output></figure>
+   <figure><figcaption>Echo spectrum at IF</figcaption><canvas id="fieldSpectrum" aria-label="Magnitude of the acquired echo spectrum versus IF"></canvas><output id="fieldWidth"></output></figure>
+  </div><p id="fieldStatus" role="status"></p>
+ </details>
+ <section id="receiverCharacterization"></section>
+</div>
+<section id="spin" class="data-view" hidden>
+<div class="hardware-maps"><figure><figcaption>Field offset ΔB</figcaption><canvas id="benchField" aria-label="Field offset across the phantom"></canvas></figure><figure><figcaption>Phantom spin map <small id="benchSpinBasis">Arrow angle = phase · brightness = |Mxy|</small></figcaption><canvas id="benchSpins" aria-label="Transverse magnetization computed by the hardware experiment"></canvas></figure></div>
+<section class="packet-comparison"><div class="panelhead spread"><h2>Magnetization vectors</h2><span class="net-key">Net magnetization</span></div>
+<div class="packet-pair"><div><h3>Common origin</h3><canvas id="packets" tabindex="0" aria-label="Vectors sharing one origin. Drag or use arrow keys to rotate both views."></canvas></div>
+<div><h3>Planar array</h3><canvas id="spins" tabindex="0" aria-label="Same vectors with separated origins. Drag or use arrow keys to rotate both views."></canvas></div></div>
+<div class="packet-tools"><div class="packet-toolbar"><label>Response<select id="spinWindow" aria-label="Spin response time window"><option value="echo">Spin echo · ms</option><option value="recovery">T₁ recovery · seconds</option></select></label><div class="map-controls"><button id="flipInspect">Inspect RF flip</button><span class="map-zoom" role="group" aria-label="Spin map zoom"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomReset" aria-label="Reset map zoom" title="Reset zoom">100%</button><button id="zoomIn" aria-label="Zoom in">+</button></span></div><div class="flip-inspector" id="flipInspector" hidden><label for="flipAngle">Ideal RF rotation (clock held)</label> <output id="flipRead"></output><input id="flipAngle" type="range" min="0" max="72" step="1" value="0" aria-label="Ideal RF rotation progress"><button id="flipPlay">Play flip</button><button id="flipDone">Done</button></div></div></div>
+<div class="spin-foot spin-seek"><button id="beforeRefocus">Before 180°</button><button id="afterRefocus">After 180°</button><button id="atEcho">Echo</button><button id="adcClose" title="First instant after acquisition">ADC close</button></div></section>
+<div><div class="panelhead spread"><h2>Spin response</h2></div><div class="response-timebar"><button id="spinPlay">▶ Play</button><input aria-label="Spin response playhead" type="range" id="responseTime" min="0" max="26" step=".01" value="11"><output id="responseClock" for="responseTime">11.00 ms</output></div><canvas id="response" aria-label="Echo envelope and receiver waveform on one time axis, with normalized transverse magnetization on the left and receiver voltage in millivolts on the right"></canvas></div></section>
+<div class="inspection-row"><section class="card timeline"><div class="spread panelhead"><h2>Pulse sequence</h2><div class="transport"><span class="pill" id="phase"></span><output id="clock" class="value"></output></div></div><div class="timing-plot"><canvas id="timing" aria-label="RF drive with successive excitation centers at 1 and 25 ms, TR 24 ms, transmit gate, attenuation, X gradient and acquisition window"></canvas></div><div class="timebar"><button id="play">▶ Play</button><input aria-label="Sequence playhead" type="range" id="time" min="0" max="26" step=".01" value="11"></div></section>
+<section class="source-reader" aria-labelledby="source-heading">
+<div class="spread panelhead"><h2 id="source-heading" title="Active Python model">Python source</h2><span id="source-context" aria-live="polite"></span><span class="source-location" id="source-location"></span></div>
+
+<pre tabindex="0" aria-label="Read-only Python source"><code id="source-code"></code></pre>
+</section></div>
+
+<p id="modelStatus" role="status"></p></div><aside class="parameter-rail" aria-label="Parameters"><h2 class="rail-title">Parameters</h2><div class="spread mast"><div class="row"><button id="reset">↺ &nbsp; Reset preset</button></div></div><div class="panels"><section class="card"><h2>Phantom</h2><div class="samplebox"><canvas id="mask" width="64" height="64" aria-label="Binary phantom preview"></canvas><div><select id="shape" aria-label="Phantom preset"><option value="disk">Water tube · 10 mm ID</option><option value="tubes">Two water tubes</option><option value="air">Air only</option><option value="custom" disabled>Imported mask</option></select><div class="sub" id="area"></div></div></div><div class="uploadRow"><label class="uploadTrigger" title="Light pixels are water. Dark or transparent pixels are air.">Import mask<input type="file" id="upload" aria-label="Import phantom mask" accept="image/png,image/jpeg,image/webp"></label><button type="button" id="imagePhantom">Image this phantom</button></div><div id="importState" class="sub" role="status"></div></section>
+<section class="card"><h2>Sample &amp; coil</h2><div id="benchWindingSlot"></div><button id="calibrateCoil" type="button" title="Solve C1/C2 at the transmit frequency and set the nominal on-resonance 180° drive for this winding">Match coil &amp; calibrate flips</button><output id="calibrationStatus" role="status"></output><div id="coilCtrls"></div></section>
+<section class="card"><h2>RF &amp; encoding</h2><div id="rfCtrls"></div></section></div><section id="imageControls" hidden>
+ <label class="image-edit" title="General MRI experiment. The excitation and refocusing pulses select the same ideal RF passband."><span>Slice-selective RF</span><input type="checkbox" id="sliceEnabled"></label>
+ <div id="zSliceSettings" hidden><output id="sliceGeometry"></output></div>
+ <h2>Acquisition</h2><div id="imageScanControls"></div>
+ <output id="readGeometry"></output>
+ <details id="gradientDrivePanel"><summary>Gradient drive calibration</summary><div id="gradientCalibration"></div></details>
+ <details id="averagingControls"><summary>Repetition &amp; averaging</summary><div id="shotControls"></div><label class="image-edit" title="Start the repeated sequence at its calculated steady state"><span>Steady-state start</span><input id="im-steadyState" type="checkbox"></label><output id="spectralSnr"></output></details>
+ <output id="imageSummary"></output><select id="storedScan" aria-label="Recall acquisition"><option value="">Recall acquisition</option></select>
+ <div class="image-actions"><button id="acquireOne">Acquire projection</button><button id="acquireSeries">Acquire 36 projections</button><button id="clearImage">Clear acquired</button><button type="button" id="resetScan">Reset scan</button></div>
+ <div class="image-actions"><button type="button" id="saveScan" disabled>Save acquisitions</button><button type="button" id="loadScan">Load acquisitions</button><input type="file" id="scanFile" accept=".json,application/json" hidden></div>
+ <h2>RF pulses</h2><div id="imageRfControls"></div>
+ </section><form id="coilControls" hidden>
+ <fieldset><legend>Winding</legend>
+ <div id="designWindingSlot"><div id="sharedWinding"><label>Turns<input form="coilControls" name="turns" type="number" min="1" max="60" step="1" value="10" required></label>
+ <label>Winding length (mm)<input form="coilControls" name="length" type="number" min="2" max="60" step="any" value="12" required></label>
+ <label>Former diameter (mm)<input form="coilControls" name="diam" type="number" min="5" max="50" step="any" value="15.875" required></label>
+ </div></div><label>Magnet wire<select name="material"><option value="copper">Enamelled copper</option><option value="aluminum">Aluminum · comparison</option></select></label>
+ <label>Wire gauge (AWG)<input name="awg" type="number" min="16" max="36" step="1" value="24" required></label>
+ <label>Winding loss<select name="loss"><option value="q">Assumed Q</option><option value="wire">Wire resistance estimate</option></select></label>
+ <label>Q at target frequency<input name="q" type="number" min="5" max="300" step="any" value="60" required></label>
+ </fieldset>
+ <fieldset><legend>Tuning &amp; matching</legend>
+ <label>Target (MHz)<input name="target" type="number" min="3" max="3.6" step="any" value="3.300" required></label>
+ <div id="capacitorBanks"></div>
+ <div class="coil-actions"><button id="solveCoil" type="button">Match at target</button><button id="resetCoil" type="button">Lab preset</button></div>
+ </fieldset></form><div class="lesson-controls"><div class="lesson-bar">
+  <button id="lessonPlay">Play</button><input id="lessonTime" type="range" aria-label="NMR lesson playhead" min="-1" max="16" step="0.025" value="-1"><output id="lessonClock" for="lessonTime">−1.00 ms</output>
+ </div><div class="lesson-actions" id="lessonActions" hidden>
+  <label><input type="checkbox" id="lessonPulse" checked> 180° pulse</label>
+  <button id="lessonBefore">Before 180°</button><button id="lessonAfter">After 180°</button><button id="lessonTE">Jump to TE</button>
+ </div></div></aside></div></main>
+<script src="/spin3d.js"></script><script src="/lesson.js"></script><script src="/coil.js"></script><script src="/gradient_drive.js"></script><script src="/field_lab.js"></script><script src="/receiver_lab.js"></script><script src="/imaging.js"></script><script src="/bench.js"></script></html>

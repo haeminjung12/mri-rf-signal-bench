@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Stage 1 verification table · MRI RF Signal Bench</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172a38;max-width:1460px;margin:32px auto;padding:0 24px}h1{font-size:30px;margin:0}h2{font-size:20px;margin:30px 0 8px}p{max-width:1060px;margin:8px 0}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:860px;font-size:14px;margin:4px 0}th,td{border:1px solid #bbcbd1;text-align:left;vertical-align:top;padding:9px}thead th{background:#194655;color:white}tbody th{width:14%;background:#eff5f5}thead th:nth-child(2){width:26%}thead th:nth-child(3){width:60%}strong{color:#154757}small{font-size:14px}a{color:#16566e}@media print{@page{size:landscape;margin:12mm}body{margin:0;padding:0;font-size:11pt}.scroll{overflow:visible}table{min-width:0;font-size:9pt}tr{break-inside:avoid}h2{break-after:avoid}thead{display:table-header-group}}
+
+@media screen {
+ body{max-width:none;margin:0;padding:0 16px;background:#efeff0;color:#202225;height:100vh;display:grid;grid-template-rows:50px minmax(0,1fr)}
+ header{display:flex;align-items:center;border-bottom:1px solid #a3a5a9}h1{font-size:22px}
+ .work-area{display:grid;grid-template-columns:156px minmax(0,1fr) 298px;gap:14px;min-height:0;padding:12px 0}
+ nav,main,aside{min-width:0;overflow:auto;scrollbar-gutter:stable}
+ nav{padding-right:8px;border-right:1px solid #d1d2d4}nav a{display:block;color:#202225;text-decoration:none;padding:8px 6px;font-size:14px}nav a:hover,nav a[aria-current]{background:#dfe2e4}
+ main{background:#fcfcfc;padding:0 14px 24px}aside{padding-left:12px;border-left:1px solid #d1d2d4}
+ .rail-title,legend{font:600 12px/1.35 system-ui;letter-spacing:.06em;text-transform:uppercase;margin:4px 0 10px}
+ fieldset{border:0;border-top:1px solid #a3a5a9;padding:5px 0 8px;margin:8px 0}
+ form label{display:flex;align-items:center;justify-content:space-between;margin:5px 0;font-size:13px}
+ input{font:13px Menlo,monospace;width:84px;padding:4px;text-align:right}
+ th,td{padding:8px}thead th{background:#e3e6e7;color:#202225}tbody th{background:#f2f3f4}thead th:nth-child(2){width:22%}thead th:nth-child(3){width:43%}
+ td output,.live{font:13px/1.5 Menlo,monospace;color:#214550}section{scroll-margin-top:8px}
+}
+@media print {nav,aside{display:none}.work-area{display:block}}
+</style>
+<header><h1>Stage 1 verification table</h1></header><div class="work-area"><nav aria-label="Sections"><h2 class="rail-title">Sections</h2><a href="#overview">Overview</a><a href="#transmit">Transmit and refocus</a><a href="#receive">Receive and digitize</a><a href="#coil">Coil geometry</a><a href="#spin">Spin overlay</a><a href="#probes">Two-probe review</a></nav><main><section id="overview"><p><strong>MRI RF Signal Bench · Draft for review</strong></p>
+<p>Follow the first burst from W1 to the coil, then follow the echo back from the same coil feed to the scope. Each row fixes its own input so a failure can be traced to one block. The expected results are hand calculations and proposed acceptance checks. Verification is pending.</p>
+<p><strong>Reference settings.</strong> Two equal 500 µs rectangular bursts centered at 0 and 5 ms, nominal RF 3.30 MHz, W2 LO 3.20 MHz, TE 10 ms, gradients zero. Voltages are zero-to-peak at the stated port under its intended load. The 1.000 V W1 example is a loaded voltage. Spin amplitudes are normalized unless a receiver test tone is specified.</p>
+<p><strong>How to read the limits.</strong> Proposed model tolerances apply to numerical readbacks with noise off. Routing and event identity must agree exactly. The ± limits specify the allowed numerical difference from each analytical prediction.</p>
+<p>Use the right-hand parameters to compare a current calculation with each fixed reference fixture.</p></section><section id="transmit"><h2>Transmit and refocus</h2><div class="scroll"><table><thead><tr><th>Block / output</th><th>Fixed input and assumption</th><th>Equation and independent expected output</th><th>Current calculation</th></tr></thead><tbody>
+<tr><th>01 · W1 RF</th><td>1.000 V peak under 50 Ω during each burst. Same phase and drive on both pulses.</td><td>v = V cos(2πft + φ) inside each gate. Both bursts are 1.000 V peak (±0.1%), each contains 1,650 cycles. P = V²/(2R) = 10.0 mW during a burst.</td><td><output id="v1"></output></td></tr>
+<tr><th>02 · Attenuator → T1</th><td>W1 as above. Command 6 dB on the first burst and 0 dB on the second. Controls settle before each burst. Ideal 0 dB insertion loss.</td><td>V₁/V₂ = 10<sup>−6/20</sup> = 0.50119 (±0.001 absolute). Expect 0.50119 and 1.000 V peak at T1. W1 stays 1:1.</td><td><output id="v2"></output></td></tr>
+<tr><th>03 · T/R switch ↔ T2</th><td>Lossless switch. TX during both bursts, RX by the acquisition window. T2 is the common feed between switch and match/tune.</td><td>TX connects T1 → T2, so T2 repeats both T1 peaks (±0.1%). RX connects T2 → preamp input. A 10.0 µV peak RF tone at T2 in RX gives 10.0 µV at that input. The unselected path has zero ideal transfer.</td><td><output id="v3"></output></td></tr>
+<tr><th>04 · Coil → flip angle</th><td>Use a fixed ideal transfer at the Fig. 7 match/tune block. For the reference winding, choose the full-drive rotating field to give 180° in 500 µs. Winding current scales linearly with drive in this fixture.</td><td>α = 360° × (42.577 MHz/T) × ∫B₁⁺dt. Full drive requires 23.487 µT. The 6 dB pulse gives 11.771 µT and 90.214° (±0.1°).</td><td><output id="v4"></output></td></tr>
+<tr><th>05 · Spin ensemble → transverse echo</th><td>Independent refocusing fixture. Start with four equal packets aligned transversely after an ideal instantaneous 90° pulse. Static offsets −75, −25, +25, +75 Hz. Apply an ideal 180° pulse about x at τ = 5 ms. Relaxation off.</td><td>Before refocusing, φ = 2πΔf t. The 180° pulse conjugates the transverse phase, giving φ = 2πΔf(t − 2τ) afterward. The magnitude of the mean phasor is 0 just before 5 ms and 1 at 10 ms. Omit the 180° pulse and it is 0 at 10 ms. Move the 180° pulse to 6 ms and the packets rephase at 12 ms. Require magnitude within 0.001 and rephasing time within 1 µs. Compare individual packet phases as well as their sum.</td><td><output id="v5"></output></td></tr>
+<tr><th>06 · Coil pickup → T2 in RX</th><td>Fixed coil and sample geometry. Use the same refocusing fixture with spin T₂ = 80 ms. Set normalized pickup to 1 for unit transverse magnetization. Ignore ring-down and noise.</td><td>RF envelope ∝ |M<sub>xy</sub>|. At TE the envelope relative to the lossless fixture is exp(−10/80) = 0.88250 (±0.001) on a 3.30 MHz carrier. Zero spin density gives zero induced RF. T2 here names the physical tap.</td><td><output id="v6"></output></td></tr>
+</tbody></table></div>
+</section><section id="receive"><h2>Receive and digitize</h2><div class="scroll"><table><thead><tr><th>Block / output</th><th>Fixed input and assumption</th><th>Equation and independent expected output</th><th>Current calculation</th></tr></thead><tbody>
+<tr><th>07 · RF preamp → T3</th><td>Known 10.0 µV peak, 3.30 MHz tone at preamp input. Matched ports, small signal, nominal 60 dB gain.</td><td>V<sub>out</sub> = V<sub>in</sub> × 10<sup>60/20</sup> = 10.0 mV peak at T3 (±0.1%). Frequency is preserved.</td><td><output id="v7"></output></td></tr>
+<tr><th>08 · RF low-pass → T4</th><td>10.0 mV peak at T3, 3.30 MHz. Class filter has a nominal 3.5 MHz cutoff. For arithmetic only, assign −1.00 dB insertion at the test frequency.</td><td>V<sub>T4</sub> = |H<sub>RF</sub>(f)|V<sub>T3</sub> = 10.0 × 10<sup>−1/20</sup> = 8.913 mV peak (±0.01 mV). T4 still carries 3.30 MHz. The cutoff alone does not determine this amplitude.</td><td><output id="v8"></output></td></tr>
+<tr><th>09 · W2 LO → mixer LO port</th><td>Continuous normalized cosine. Set 3.20 MHz, then 3.21 MHz. Keep the RF and sequence fixed.</td><td>Period = 1/f. Expect 312.500 ns then 311.526 ns (±0.01 ns on calculated readback). W2 is the first changed source. W1 and T1–T4 keep their original waveforms.</td><td><output id="v9"></output></td></tr>
+<tr><th>10 · Mixer → IF port</th><td>Separate mixer fixture. T4 = 10.0 mV peak at 3.30 MHz, multiplied by the normalized W2 cosine. Ideal real multiplication.</td><td>cos a cos b = [cos(a−b) + cos(a+b)]/2. Each term is 5.00 mV peak (±0.01 mV). LO step changes the difference tone from 100 to 90 kHz and the sum from 6.50 to 6.51 MHz. Frequency readback within 0.1 kHz. Raw mixer output precedes the LF amplifier.</td><td><output id="v10"></output></td></tr>
+<tr><th>11 · LF amplifier → IF OUT</th><td>Use row 10 tones. For this fixture choose LF gain 2.00 V/V at both IFs and zero transfer at the sum frequencies. Fig. 7 ends at the LF amplifier output.</td><td>V<sub>IF OUT</sub> = |H<sub>LF</sub>(f<sub>IF</sub>)|V<sub>diff</sub>. Expect a real 10.0 mV peak waveform (±0.02 mV) at 100 or 90 kHz. With an RF echo input its envelope follows the echo in this flat, zero-delay fixture.</td><td><output id="v11"></output></td></tr>
+<tr><th>12 · Scope input → acquired samples</th><td>Real IF OUT, 1 MS/s. Choose 8,192 samples with a half-open record centered on TE. Use a zero-phase continuous tone for the period check.</td><td>Δt = 1 µs. Sample times are 5.904 through 14.095 ms. Index 4096 (zero-based) lands at 10.000 ms. The 100 kHz tone takes 10 samples/cycle. At 90 kHz, 9 cycles take 100 samples. Require exact indices and a cursor time within one sample.</td><td><output id="v12"></output></td></tr>
+</tbody></table></div>
+</section><section id="coil"><h2>Coil geometry · row 04</h2><p class="live"><output id="coilResult"></output></p>
+<p>The Lab 5 preset uses enamel-coated 24 AWG copper on a 5/8-inch (15.875 mm) former. Keep turn count N, axial winding length ℓ and wire gauge as winding inputs. Use the insulated wire diameter to check whether the turns fit in one layer. In the textbook approximation L ≈ μ₀N²πa²/ℓ, with a equal to the nominal former radius. At fixed winding current, B₁⁺ scales with N/ℓ.</p>
+<p><strong>Geometry check.</strong> At fixed length, radius and current, increasing the winding from 10 to 11 turns gives 1.21 times the inductance and 1.10 times the rotating field (±0.1%). The match/tune block stays on the Fig. 7 signal path with a fixed ideal transfer. Interactive tuning and matching are deferred.</p>
+</section><section id="spin"><h2>Spin-view overlay · rows 05–06</h2><p class="live"><output id="spinResult"></output></p>
+<p>Plot two normalized traces on the shared timeline. The dashed <strong>intrinsic T₂ envelope</strong> is E(t) = exp(−t/T₂), the net transverse magnitude if all packets stay aligned. For ideal nonrelaxing packets E(t) = 1. The solid <strong>ensemble signal</strong> is E(t) × |Σ wⱼ exp(iφⱼ)|, with packet weights summing to one. This solid trace supplies the receive envelope. Keep the complex sum for RF phase. Each packet arrow shortens with E(t) and rotates at its own offset frequency.</p>
+<p>The initial free induction decay includes both intrinsic relaxation and static frequency dispersion (T₂* behavior). Its shape depends on the offset distribution. Explicit packet phases already account for dispersion, so applying an additional T₂* decay would count that loss twice. The ideal 180° pulse reverses the phase spread at TE while intrinsic relaxation continues through both intervals.</p>
+<p><strong>Visual acceptance check.</strong> At T₂ = 80 ms and zero offset spread the traces coincide at every time. With the four offsets in row 05 the dashed trace is 0.9394 just before 5 ms while the solid trace is zero. At 10 ms both read 0.8825 after refocusing. With the 180° pulse omitted the solid trace is zero at 10 ms for these offsets. Allow ±0.001 normalized amplitude. The four discrete offsets are an arithmetic test case. For a smooth classroom example, choose a Gaussian distribution of static frequency offsets with standard deviation σ in Hz. Its normalized free induction envelope is exp(−t/T₂) exp(−2π²σ²t²), with t in seconds. Setting σ to zero recovers the intrinsic T₂ curve.</p>
+</section><section id="probes"><h2>Two-probe review on one experiment timeline</h2><p class="live"><output id="probesResult"></output></p>
+<ol><li>Assign A to W1 and B to T1. At the two pulse centers read peak envelopes. Expect W1 at 1.000/1.000 V and T1 at 0.501/1.000 V. Swapping the probes must swap the labels, units and traces at the same cursor time.</li>
+<li>Assign A to T4 and B to IF OUT at the echo. Step W2 from 3.20 to 3.21 MHz. A stays at 3.30 MHz and B changes from 100 to 90 kHz. Read the RF carrier in a cycle-resolved view. The acquired IF uses the 1 MS/s clock in row 12.</li>
+<li>Select the 180° pulse in the independent spin fixture and move its center from 5 to 6 ms. Check its displayed center, the pulse lane, spin phases and the echo at 12 ms on the shared timeline. Acquisition center follows the configured timing rule. The pulse and block inspectors should expose the active parameter, units and matching read-only Python source.</li></ol>
+<p><strong>Evidence for review.</strong> The 6 dB ratio, 60 dB gain and LO step have prior nominal checks. The spin-packet test, including removal of the refocusing pulse, remains open. A plotted echo centered at TE alone cannot establish refocusing.</p>
+<p><small>Source: <a href="/course/lab-manual.pdf#page=36">MR Engineering Lab Manual 2026, Fig. 7, PDF p. 36 (Lab 3 p. 8)</a>. PDF pp. 65–70 describe the class echo sequence. Numerical fixtures and software tolerances above are proposals for review.</small></p></section></main><aside><h2 class="rail-title">Parameters</h2><form><fieldset><legend>Transmit</legend><label>W1 drive (V peak)<input id="drive" type="number" value="1" step="0.01" min="0.01" max="10" required></label><label>Attenuation (dB)<input id="loss" type="number" value="6" step="0.1" min="0" max="60" required></label><label>Burst width (µs)<input id="width" type="number" value="500" step="10" min="10" max="2000" required></label><label>Echo time (ms)<input id="te" type="number" value="10" step="0.5" min="2" max="50" required></label><label>Spin T₂ (ms)<input id="t2" type="number" value="80" step="1" min="1" max="1000" required></label></fieldset><fieldset><legend>Receiver</legend><label>RF (MHz)<input id="rf" type="number" value="3.3" step="0.01" min="1" max="5" required></label><label>Local oscillator (MHz)<input id="lo" type="number" value="3.2" step="0.01" min="1" max="5" required></label><label>Preamp test (µV peak)<input id="tone" type="number" value="10" step="1" min="1" max="100" required></label><label>Preamp gain (dB)<input id="gain" type="number" value="60" step="1" min="0" max="80" required></label><label>Filter insertion (dB)<input id="filter" type="number" value="-1" step="0.1" min="-30" max="0" required></label><label>LF gain (V/V)<input id="lf" type="number" value="2" step="0.1" min="0" max="10" required></label><label>ADC rate (MS/s)<input id="rate" type="number" value="1" step="0.1" min="0.1" max="10" required></label></fieldset><fieldset><legend>Coil</legend><label>Turns<input id="turns" type="number" value="11" step="1" min="1" max="50" required></label><label>Winding length (mm)<input id="length" type="number" value="12" step="0.5" min="2" max="50" required></label></fieldset><button type="reset">Reset values</button></form></aside></div><script>
+const controls=document.querySelector('form');
+const value=id=>document.getElementById(id).valueAsNumber;
+function result(id,text){document.getElementById(id).textContent=text}
+function recalculate(){
+ if(!controls.checkValidity()){
+  document.querySelectorAll('main output').forEach(o=>o.textContent='Enter a value within range.');return;
+ }
+ const drive=value('drive'), ratio=10**(-value('loss')/20),rf=value('rf'),lo=value('lo');
+ const te=value('te'),decay=Math.exp(-te/value('t2')),rate=value('rate');
+ const gain=10**(value('gain')/20), filter=10**(value('filter')/20);
+ const diff=Math.abs(rf-lo)*1000, start=te-4.096/rate;
+ // The reference rows use independent receiver fixtures, including a 10 mV mixer input.
+ result('v1',drive.toFixed(3)+' V peak · '+(rf*value('width')).toFixed(0)+' cycles · '+(10*drive**2).toFixed(2)+' mW');
+ result('v2',(drive*ratio).toFixed(4)+' / '+drive.toFixed(4)+' V peak');
+ result('v3','TX '+(drive*ratio).toFixed(4)+' / '+drive.toFixed(4)+' V · RX '+value('tone')+' µV');
+ const fullFlip=180*drive*value('width')/500;
+ result('v4',(fullFlip*ratio).toFixed(2)+'° / '+fullFlip.toFixed(2)+'° at reference winding');
+ result('v5','180° at '+(te/2).toFixed(2)+' ms · echo at '+te.toFixed(2)+' ms');
+ result('v6',decay.toFixed(5)+' rel.');
+ result('v7',(value('tone')*gain/1000).toFixed(3)+' mV peak');
+ result('v8',(10*filter).toFixed(3)+' mV peak at '+rf.toFixed(2)+' MHz');
+ result('v9',(1000/lo).toFixed(3)+' ns');
+ result('v10',diff.toFixed(1)+' kHz · '+(rf+lo).toFixed(2)+' MHz');
+ result('v11',(5*value('lf')).toFixed(2)+' mV peak at '+diff.toFixed(1)+' kHz');
+ result('v12',start.toFixed(4)+' to '+(start+8.191/rate).toFixed(4)+' ms · Δt '+(1/rate).toFixed(3)+' µs');
+ const turns=value('turns')/10,length=12/value('length');
+ result('coilResult','Relative to 10 turns at 12 mm: L × '+(turns**2*length).toFixed(3)+' · B₁⁺ × '+(turns*length).toFixed(3)+' at fixed current');
+ result('spinResult','At TE '+te+' ms: refocused magnitude '+decay.toFixed(5)+' M₀');
+ result('probesResult','W1 '+drive.toFixed(3)+' V · first T1 peak '+(drive*ratio).toFixed(3)+' V · IF '+diff.toFixed(1)+' kHz');
+}
+controls.addEventListener('input',recalculate);
+controls.addEventListener('reset',()=>requestAnimationFrame(recalculate));
+const links=[...document.querySelectorAll('nav a[href^="#"]')],center=document.querySelector('main');
+function markSection(){
+ const current=[...center.querySelectorAll('section')].filter(s=>s.getBoundingClientRect().top<=center.getBoundingClientRect().top+36).at(-1);
+ links.forEach(link=>{if(link.hash==='#'+(current?.id||'overview'))link.setAttribute('aria-current','location');else link.removeAttribute('aria-current')});
+}
+center.addEventListener('scroll',markSection,{passive:true});
+recalculate();markSection();
+</script></html>

@@ -1,0 +1,23 @@
+/* Use the same live instrument inside its week, with one page scroll area. */
+html[data-lab] main.workstation{display:block;height:auto;min-height:0;overflow:visible;margin:0;padding:0}
+html[data-lab] .workstation>header,html[data-lab] .section-rail,html[data-lab] #imageControls>label:has(#sliceEnabled){display:none}
+html[data-lab] .work-area{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,280px);gap:14px;padding:0;align-items:start}
+html[data-lab] .work-center,html[data-lab] .parameter-rail{overflow:visible;scrollbar-gutter:auto}
+html[data-lab] .imaging-open #imaging #scanSpins{height:340px}
+html[data-lab] .imaging-open #imaging .timing-panel canvas,html[data-lab] .imaging-open #imaging .echo-panel canvas{height:142px}
+html[data-lab] #imaging .scan-results canvas{height:195px}
+html[data-lab] .imaging-open .work-center>#modelStatus{display:none}
+html[data-lab] #imaging>.panelhead,html[data-lab] .parameter-rail>.rail-title{display:none}
+html[data-lab=receiver] .work-area,html[data-lab=receiver] .work-center,html[data-lab=receiver] #hardwareExperiments{display:block}
+html[data-lab=receiver] .work-center>:not(#hardwareExperiments),html[data-lab=receiver] #hardwareExperiments>:not(#receiverCharacterization),html[data-lab=receiver] .parameter-rail{display:none!important}
+html[data-lab=receiver] #receiverCharacterization summary{display:none}
+html[data-lab=gradient] #imaging .scan-results{grid-template-columns:1fr}
+html[data-lab=gradient] #imaging .samples-panel,html[data-lab=gradient] #imaging .recon-panel,html[data-lab=gradient] #imaging #imageDetails,html[data-lab=gradient] #acquireSeries{display:none}
+@media(max-width:780px){
+ html[data-lab] .work-area{display:flex;flex-direction:column;gap:10px}
+ html[data-lab] .work-center,html[data-lab] .parameter-rail{width:100%}
+ html[data-lab] .parameter-rail{order:-1;border:0;padding-left:0}
+ html[data-lab] .scan-layout{display:block}
+ html[data-lab] .imaging-open #imaging #scanSpins{height:260px}
+}
+html[data-lab=receiver] .work-center:has(> #bench:not([hidden])){display:block}
