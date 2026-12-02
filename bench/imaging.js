@@ -23,7 +23,9 @@ const spatialImaging=(()=>{
   const row=document.createElement('label');row.className='image-edit';
   row.append(label,number(name,label,min,max,step,value));get(parent).append(row);
  }
- for(const axis of axes)setting('zSliceSettings','sliceG'+axis,'Slice G'+axis+' (mT/m)',-30,30,'any',axis==='z'?8:0);
+ // Embedded course exercises supply their own full-volume protocols.
+ get('sliceEnabled').defaultChecked=!document.documentElement.dataset.lab;
+ for(const axis of axes)setting('zSliceSettings','sliceG'+axis,'Slice G'+axis+' (mT/m)',-30,30,'any',axis==='y'?8:0);
  setting('zSliceSettings','offsetHz','RF center offset (Hz)',-20000,20000,'any',0);
  setting('zSliceSettings','bandwidth','Ideal RF bandwidth (Hz)',50,4000,'any',681.232);
  setting('imageScanControls','index','Projection angle (°)',0,360,'any',0);
@@ -42,7 +44,6 @@ const spatialImaging=(()=>{
  setting('shotControls','trMs','Repetition time (ms)',22,5000,.5,1000);
  setting('shotControls','averages','Averages',1,64,1,1);
  setting('shotControls','noiseRmsUv','ADC noise (µV RMS)',0,10000,'any',50);
- get('imageDetails').ontoggle=()=>render();
  function context(){
   const spatial={excitation:'volume',gradientDrive:gradientDrive.controls()};
   for(const key of ['drive','phase','width','refWidth','refDrive','readMs','readG','receiverBw','rampMs','teMs','trMs','averages','noiseRmsUv'])
@@ -100,8 +101,7 @@ const spatialImaging=(()=>{
    if(ticket!==generation||mode!==requestedMode)return;
    data=result;data.spin.local=unpack(data.spin.vectors);
    data.spin.localZ=unpack(data.spin.zVectors);
-   if(data.spin.fieldSliceMap)data.spin.fieldSliceMap.xyz=unpack(data.spin.fieldSliceMap.vectors);
-   get('spinMapTitle').textContent=result.excitation==='slice'?'Water spins across the slice':'Voxel magnetization';
+   get('spinMapTitle').textContent=result.excitation==='slice'?'Voxel magnetization · selected slice':'Voxel magnetization · central plane';
    if(result.excitation==='slice'){
     get('sliceGeometry').value='Center '+result.offset.toFixed(2)+' mm · thickness '+result.thickness.toFixed(2)+' mm';
     get('sliceTiming').textContent=(cartesian?'Phase axis '+axisLabel(result.u)+' · ':'')+'Read axis '+axisLabel(result.readDir);
@@ -259,11 +259,12 @@ const spatialImaging=(()=>{
   const {c,l,top,width,height}=grayFrame('acquiredImage',['Position ±'+data.fov/2+' mm','180°','0°']);
   c.fillStyle='#dce1e4';c.fillRect(l,top,width,height);
   const selected=canonicalAngle(sessions.projection.index),scale=height/180;
+  const peak=data.profiles.reduce((max,[,profile])=>Math.max(max,...profile),0);
   // Each acquired angle starts a detector row. Stop at the next shot or the
   // nominal angular step, whichever comes first, so sparse scans retain gaps.
   for(const [i,[angle,profile]] of data.profiles.entries()){
    const end=bandEnd(i),y=top+(180-end)*scale,rowHeight=(end-angle)*scale;
-   grayRow(c,profile,0,profile.length,data.whiteLevel*data.n,l,y,width,rowHeight);
+   grayRow(c,profile,0,profile.length,peak,l,y,width,rowHeight);
    if(!data.reference&&angle===selected){
     c.fillStyle=ink.cursor;c.fillRect(l+width+2,y+rowHeight/2-1,5,2);
    }
@@ -302,50 +303,10 @@ const spatialImaging=(()=>{
   }
   get('acquiredImage').setAttribute('aria-label','Current k-space position '+ku.toFixed(2)+', '+kv.toFixed(2)+' cycles/m');
  }
- function radialKSpace(frame){
-  const [c,w,h]=surface('radialPlot'),cx=w/2,cy=h/2-5,r=Math.min(w-84,h-38)/2;
-  const echoFrame=data.spin.frames[nearest(data.spin.times,excite+data.teMs)];
-  const center=echoFrame.slice(4,7),bias=[dot3(center,data.u),dot3(center,data.v)];
-  const spacingPerGradient=data.spin.gamma*1e-6*data.readMs/data.readCount;
-  const kAt=(i,strength)=>(i-Math.floor(data.readCount/2))*spacingPerGradient*strength;
-  const maxG=Math.max(data.readG,...data.readStrengths.map(pair=>pair[1]));
-  const limit=Math.max(1,Math.abs(bias[0]),Math.abs(bias[1]))+Math.abs(kAt(0,maxG));
-  const point=(ku,kv)=>[cx+r*kv/limit,cy-r*ku/limit];
-  line(c,[[cx-r,cy],[cx+r,cy]],ink.axis,1);
-  line(c,[[cx,cy-r],[cx,cy+r]],ink.axis,1);
-  const axial=data.u[0]===1&&data.v[2]===1;
-  text(c,axial?'kX':'kᵤ',cx+5,cy-r+9);
-  text(c,axial?'kZ':'kᵥ',cx+r+3,cy-2);
-  function spoke(angle,strength,color){
-   const theta=angle*Math.PI/180;
-   const points=[0,data.readCount-1].map(i=>point(bias[0]+kAt(i,strength)*Math.sin(theta),bias[1]+kAt(i,strength)*Math.cos(theta)));
-   line(c,points,color,1.5);
-  }
-  if(!data.recorded&&!data.reference){
-   c.setLineDash([3,3]);spoke(data.index,data.readG,scopeGrid);c.setLineDash([]);
-  }
-  const strengths=new Map(data.readStrengths);
-  for(const [angle,samples] of data.records){
-   if(angle<0)continue;
-   const theta=angle*Math.PI/180,strength=strengths.get(angle);
-   const at=q=>point(bias[0]+q*Math.sin(theta),bias[1]+q*Math.cos(theta));
-   const halfStep=spacingPerGradient*strength/2;
-   samples.forEach((z,i)=>{
-    const shade=Math.round(218-200*kBrightness(Math.hypot(...z)));
-    const q=kAt(i,strength);
-    line(c,[at(q-(i?halfStep:0)),at(q+(i+1<samples.length?halfStep:0))],'rgb('+shade+','+shade+','+shade+')',2);
-   });
-  }
-  const k=frame.slice(4,7),ku=dot3(k,data.u),kv=dot3(k,data.v);
-  const [x,y]=point(ku,kv);
-  if(Math.max(Math.abs(ku),Math.abs(kv))<=limit){
-   c.fillStyle=ink.cursor;c.beginPath();c.arc(x,y,3.5,0,2*Math.PI);c.fill();
-  }
-  text(c,'cycles/m · |S| −60…0 dB re 10 mV',cx,h-4,ink.axis,'center');
- }
  // The class model integrates an X–Z water mask through a uniform depth.
- function classMapSites(result,spacing,stride){
-  const spin=result.spin,columns=new Map(),sites=[];
+ function mapSites(result){
+  const stride=3,spacing=result.fov/result.n*stride;
+  const spin=result.spin,columns=new Map();
   spin.sites.forEach((site,j)=>{
    const row=Math.floor(site/result.n),col=site%result.n;
    const key=Math.floor(row/stride)+','+Math.floor(col/stride);
@@ -353,23 +314,8 @@ const spatialImaging=(()=>{
    const score=spin.weights[j]/(1+.05*distance);
    if(!columns.has(key)||columns.get(key).score<score)columns.set(key,{j,score});
   });
-  const layers=Math.max(1,Math.round(result.thickness/spacing));
-  for(const {j} of columns.values()){
-   for(let i=0;i<layers;i++){
-    const depth=result.thickness*((i+.5)/layers-.5);
-    sites.push({j,pos:spin.positions[j].map((v,a)=>v+depth*result.normal[a])});
-   }
-  }
-  return sites;
- }
- function mapSites(result){
-  const stride=3,spacing=result.fov/result.n*stride;
-  const spin=result.spin;
-  const sites=result.excitation==='slice' ? result.cloud.map((pos,j)=>({pos,j,
-   inSlice:Math.abs(dot3(pos,result.normal)-result.offset)<=result.thickness/2+1e-9
-  })) : classMapSites(result,spacing,stride);
-  const staticField=spin.fieldSliceMap?.staticFieldUt??spin.staticFieldUt;
-  for(const site of sites)site.staticUt=staticField?.[site.j]??0;
+  // The model places each voxel center in the prescribed imaging plane.
+  const sites=Array.from(columns.values(),({j})=>({j,pos:spin.positions[j],staticUt:spin.staticFieldUt?.[j]??0}));
   const gradients=new Map();
   for(const frame of result.spin.frames){
    const g=frame.slice(1,4);gradients.set(g.join(','),g);
@@ -421,20 +367,6 @@ const spatialImaging=(()=>{
   const from=[78,82,84],to=t<0?[35,82,183]:[186,79,14];
   return 'rgb('+from.map((v,i)=>Math.round(v+(to[i]-v)*Math.abs(t))).join(',')+')';
  }
- function sliceSiteMoment(site,spin,frame,index){
-  if(!site.inSlice)return [0,0,1];
-  const model=spin.sliceMap,[dx,dy,ex,ey,fx,fy,z,zx,zy]=model.components[index];
-  // k is the sequence's refocused moment in cycles/m. Separate the phase
-  // built up on each side of the pulse for each coherence pathway.
-  const k=frame.slice(4,7),scale=2*Math.PI/1000;
-  const effective=scale*dot3(site.pos,k);
-  const after=frame[0]>=model.ref;
-  const pre=after?scale*dot3(site.pos,model.pre):effective;
-  const post=after?effective+pre:0;
-  const c=Math.cos(pre),s=Math.sin(pre),cp=Math.cos(post),sp=Math.sin(post);
-  const mx=(dx+ex)*c+(ey-dy)*s+fx,my=(dy+ey)*c+(dx-ex)*s+fy;
-  return [mx*cp-my*sp,my*cp+mx*sp,z+zx*s+zy*c];
- }
  function drawVoxelMap(index){
   const [c,w,h]=surface('scanSpins'),{sites,spacing,fieldLimit}=data.mapSites;
   if(!sites.length){text(c,'No water voxels',w/2,h/2,ink.axis,'center');return}
@@ -450,16 +382,8 @@ const spatialImaging=(()=>{
   c.save();c.beginPath();c.rect(0,0,w,h-23);c.clip();
   for(const {site,p} of projected){
    const {j,pos}=site;
-   let moment;
-   if(spin.fieldSliceMap){
-    const offset=3*(index*sites.length+j);
-    moment=spin.fieldSliceMap.xyz.subarray(offset,offset+3);
-   }else if(spin.sliceMap){
-    moment=sliceSiteMoment(site,spin,frame,index);
-   }else{
-    const i=index*weightCount+j,m0=spin.weights[j];
-    moment=[spin.local[2*i]/m0,spin.local[2*i+1]/m0,spin.localZ[i]/m0];
-   }
+   const i=index*weightCount+j,m0=spin.weights[j];
+   const moment=[spin.local[2*i]/m0,spin.local[2*i+1]/m0,spin.localZ[i]/m0];
    const x=cx+p[0]*scale,y=cy+p[1]*scale;
    const color=fieldColor(dot3(g,pos)+site.staticUt,fieldLimit);
    // The full-length reference is the site's equilibrium M0 at every frame.
@@ -490,31 +414,6 @@ const spatialImaging=(()=>{
    text(c,'−'+Math.round(fieldLimit),x,h-3);text(c,'+'+Math.round(fieldLimit),x+bar,h-3,ink.axis,'right');
   }
  }
- function drawTransverseSum(frameIndex){
-  if(!get('imageDetails').open)return;
-  const spin=data.spin,count=spin.sites.length,net=spin.frames[frameIndex].slice(7,9);
-  const localScale=Math.max(0,...spin.weights)||1,sumScale=spin.weights.reduce((sum,v)=>sum+v,0)||1;
-  const [sc,sw,sh]=surface('spinSum'),radius=(sh-26)*.46,cy=radius+4;
-  const stackX=sw*.30,sumX=sw*.70;
-  for(const x of [stackX,sumX]){
-   sc.strokeStyle=scopeGrid;sc.beginPath();sc.arc(x,cy,radius,0,2*Math.PI);sc.stroke();
-   line(sc,[[x-radius,cy],[x+radius,cy]],scopeGrid,1);
-   line(sc,[[x,cy-radius],[x,cy+radius]],scopeGrid,1);
-  }
-  for(let j=0;j<count;j++){
-   const k=2*(frameIndex*count+j);
-   solidArrow(sc,stackX,cy,radius*spin.local[k]/localScale,-radius*spin.local[k+1]/localScale,ink.packet,1.6);
-  }
-  solidArrow(sc,sumX,cy,net[0]*radius/sumScale,-net[1]*radius/sumScale,ink.net,3);
-  text(sc,'Local',stackX,sh-5,ink.axis,'center');
-  text(sc,'Sum',sumX,sh-5,ink.axis,'center');
- }
- function spinResponse(frameIndex){
-  const frame=data.spin.frames[frameIndex];
-  drawVoxelMap(frameIndex);drawTransverseSum(frameIndex);
-  if(mode==='phaseEncoding')kSpace(frame);else if(get('imageDetails').open)radialKSpace(frame);
-
- }
  function timingWindow(){
   const first=Math.min(0,data.spin.times[0]),end=excite+data.trMs+1;
   const sequenceEnd=Math.max(excite+data.teMs+2,data.start+data.readMs+1);
@@ -532,7 +431,7 @@ const spatialImaging=(()=>{
  function timeline(time){
   const [c,w,h]=surface('imageTiming'),l=53,r=w-20,top=16,b=h-24;
   const win=timingWindow(),{first,end}=win,x=ms=>l+(r-l)*win.fraction(ms);
-  const lanes=data.excitation==='slice'?['RF','Gz','Gx','Gy','ADC']:['RF','Gx','Gz','ADC'];
+  const lanes=['RF','Gy','Gx','Gz','ADC'];
   get('imageTiming').setAttribute('aria-label','Pulse sequence showing '+lanes.join(', ')+' at the shared playhead');
   const pitch=(b-top)/lanes.length,colors={RF:ink.rf,Gy:'#684d80',Gx:'#984f4d',Gz:'#387449',ADC:ink.axis};
   c.fillStyle='#e6ecee';c.fillRect(x(data.start),top,x(data.start+data.readMs)-x(data.start),b-top);
@@ -579,7 +478,9 @@ const spatialImaging=(()=>{
   // Manual p. 89: +z to the right, +x up. Python stores rows in ascending u.
   const oriented=(values,columns)=>values.map((_,i)=>values[(data.n-1-Math.floor(i/columns))*columns+i%columns]);
   const time=Math.min(data.spin.end,Math.max(data.spin.times[0],val('time')));
-  spinResponse(spinFrameAt(time));
+  const frameIndex=spinFrameAt(time);
+  drawVoxelMap(frameIndex);
+  if(mode==='phaseEncoding')kSpace(data.spin.frames[frameIndex]);
   if(!dynamicOnly){
    if(mode==='projection'){
     if(data.reference){
@@ -591,7 +492,8 @@ const spatialImaging=(()=>{
     sinogram();
    }
    const columns=mode==='phaseEncoding'?data.readCount:data.n, halfFov=(mode==='phaseEncoding'?data.readFov:data.fov)/2;
-   gray('reconImage',oriented(data.recon,columns),columns,data.n,data.whiteLevel,[readAxis+' ±'+halfFov.toFixed(1)+' mm',axisLabel(data.u),axisLabel(data.u.map(v=>-v))],-1,data.fov/(2*halfFov));
+   const reconPeak=data.recon.reduce((peak,value)=>Math.max(peak,value),0);
+   gray('reconImage',oriented(data.recon,columns),columns,data.n,reconPeak,[readAxis+' ±'+halfFov.toFixed(1)+' mm',axisLabel(data.u),axisLabel(data.u.map(v=>-v))],-1,data.fov/(2*halfFov));
   }
   receiverPlot(time);
   timeline(time);
@@ -672,7 +574,8 @@ const spatialImaging=(()=>{
   get('zSliceSettings').hidden=!selective;
   get('sliceTiming').hidden=!selective;
   for(const input of get('zSliceSettings').querySelectorAll('input'))input.disabled=!selective;
-  readComponents.hidden=mode==='phaseEncoding'||selective;
+  const obliqueReadout=selective&&(get('im-sliceGx').valueAsNumber!==0||get('im-sliceGz').valueAsNumber!==0);
+  readComponents.hidden=mode==='phaseEncoding'||obliqueReadout;
   for(const input of readComponents.querySelectorAll('input'))input.disabled=readComponents.hidden;
  }
  // Keep timing edits shared wherever the Stage 1 scope supports the interval.
@@ -692,7 +595,7 @@ const spatialImaging=(()=>{
  rail.addEventListener('input',e=>{
   if(e.target.id==='storedScan'||e.target.id==='scanFile')return;
   if(['sliceEnabled','im-index','im-readG','im-resolutionMm','im-readx','im-readz'].includes(e.target.id))gradientDrive.clearTest();
-  if(e.target.id==='sliceEnabled')configureGeometry();
+  if(e.target.id==='sliceEnabled'||e.target.id.startsWith('im-sliceG'))configureGeometry();
   if(e.target.id==='im-teMs'||e.target.id==='im-trMs'){
    const field=get(e.target.id==='im-teMs'?'te':'tr'),value=e.target.valueAsNumber;
    if(value>=Number(field.min)&&value<=Number(field.max))field.value=value;
@@ -802,7 +705,7 @@ const spatialImaging=(()=>{
  get('resetScan').onclick=()=>{
   pause();
   for(const field of rail.querySelectorAll('input[type=number]'))field.value=field.defaultValue;
-  gradientDrive.restore();get('sliceEnabled').checked=false;get('im-steadyState').checked=false;resolutionEdit=false;configureGeometry();
+  gradientDrive.restore();get('sliceEnabled').checked=get('sliceEnabled').defaultChecked;get('im-steadyState').checked=false;resolutionEdit=false;configureGeometry();
   if(mode==='projection')get('im-readG').value=0;
   get('time').value=excite+val('te');
   componentEdit=false;update('clear');

@@ -362,16 +362,13 @@ main:has(#bench[hidden]) .hardware-settings,main:has(#spin[hidden]) .spin-settin
 #imageStatus:not(:empty){padding-block:7px}
 #imaging .timebar {grid-template-columns:auto minmax(0,1fr) auto}
 #acquiredImage {cursor:crosshair}
-.hardware-maps{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--rule)}
-.hardware-maps figure{margin:0}.hardware-maps figcaption{padding:8px 12px;font-weight:600}.hardware-maps small{float:right;font:11px var(--mono)}
-.hardware-maps canvas{width:100%;height:230px;display:block}
 
-.scan-layout,.scan-results,.scan-extras{display:grid;background:var(--panel)}
+.scan-layout,.scan-results{display:grid;background:var(--panel)}
 .scan-layout{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-areas:"spin timing" "spin echo"}
 .scan-layout .spin-panel{grid-area:spin}
 .scan-layout .timing-panel{grid-area:timing}
 .scan-layout .echo-panel{grid-area:echo}
-.scan-results,.scan-extras{grid-template-columns:repeat(3,minmax(0,1fr))}
+.scan-results{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cartesian .scan-results{grid-template-columns:repeat(2,minmax(0,1fr))}
 #imaging figure{min-width:0;margin:0;padding:7px 9px;border-top:1px solid var(--line);position:relative}
 #imaging figcaption{font-size:14px;font-weight:600}
@@ -380,8 +377,6 @@ main:has(#bench[hidden]) .hardware-settings,main:has(#spin[hidden]) .spin-settin
 #imaging #scanSpins:active{cursor:grabbing}
 #imaging .scan-results canvas{height:clamp(145px,23vh,265px)}
 #imaging.cartesian .projection-only{display:none}
-#imageDetails{border-top:1px solid var(--line);padding:6px 10px;font-size:13px}
-#imageDetails summary{cursor:pointer;color:var(--muted)}
 .image-empty:not(:empty){position:absolute;inset:32px 8px 26px;display:grid;place-items:center;color:var(--muted);background:var(--panel);font-size:13px}
 @media(max-width:1180px){
  .imaging-open .work-area{grid-template-columns:128px minmax(0,1fr) 236px;gap:8px}
@@ -403,7 +398,6 @@ main:has(#bench[hidden]) .hardware-settings,main:has(#spin[hidden]) .spin-settin
  #imaging #scanSpins{height:230px}
  #imaging .scan-layout canvas{height:110px}
  #imaging .scan-results canvas{height:135px}
- .scan-extras{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 .receiver-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px}

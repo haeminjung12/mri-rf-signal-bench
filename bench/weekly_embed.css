@@ -12,7 +12,7 @@ html[data-lab=receiver] .work-area,html[data-lab=receiver] .work-center,html[dat
 html[data-lab=receiver] .work-center>:not(#hardwareExperiments),html[data-lab=receiver] #hardwareExperiments>:not(#receiverCharacterization),html[data-lab=receiver] .parameter-rail{display:none!important}
 html[data-lab=receiver] #receiverCharacterization summary{display:none}
 html[data-lab=gradient] #imaging .scan-results{grid-template-columns:1fr}
-html[data-lab=gradient] #imaging .samples-panel,html[data-lab=gradient] #imaging .recon-panel,html[data-lab=gradient] #imaging #imageDetails,html[data-lab=gradient] #acquireSeries{display:none}
+html[data-lab=gradient] #imaging .samples-panel,html[data-lab=gradient] #imaging .recon-panel,html[data-lab=gradient] #acquireSeries{display:none}
 @media(max-width:780px){
  html[data-lab] .work-area{display:flex;flex-direction:column;gap:10px}
  html[data-lab] .work-center,html[data-lab] .parameter-rail{width:100%}

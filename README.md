@@ -43,7 +43,7 @@ The **guided experiments** are available at `/labs` on the same local server. Th
 ## How to interpret the results
 
 - **Spin echo.** Static frequency offsets make packets fan out after excitation. A 180° pulse lets those offsets rephase at the echo time (TE). Intrinsic T₂ relaxation continues through the sequence, so a longer TE gives a smaller ideal echo for the same initial magnetization.
-- **Spatial encoding.** In the default geometry, Z is the 0° projection readout direction. Cartesian imaging uses X for phase encoding and Z for readout, with excitation through the phantom depth. The optional slice-selective mode adds an idealized slab for exploring oblique planes.
+- **Spatial encoding.** Both imaging views open with a Y slice-selection gradient during RF excitation. The RF bandwidth and gradient strength set the slice thickness. Z is the 0° projection readout direction. Cartesian imaging uses X for phase encoding and Z for readout. Adjust the slice gradients to explore oblique planes, or turn off **Slice-selective RF** to excite the full phantom depth.
 - **Signal and noise.** Coil losses, amplifier gain, field variations and receiver noise are model parameters. Where noise is enabled, averaging independent acquisitions reduces the random contribution. Identical noiseless acquisitions give the same average signal.
 
 ## Running and troubleshooting

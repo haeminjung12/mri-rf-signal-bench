@@ -515,8 +515,8 @@ function render(){if(!data||!['bench','spin'].includes(activeView))return; const
  document.querySelectorAll('.tap-hit').forEach(b=>{const id=b.dataset.id;b.classList.toggle('a',probes.A===id);b.classList.toggle('b',probes.B===id);const ch=(probes.A===id?'A':'')+(probes.B===id?'B':'');b.querySelector('.probeLabel').textContent=ch;b.setAttribute('aria-label','Display '+names[id]+(ch?' · connected '+ch:''));b.dataset.live=String(id==='loNode'||(s.tx?['W1','T1','T2','coil']:['T2','coil','T3','T4','mix','out']).includes(id))});
  el('timing').parentElement.classList.toggle('recovery',inRecovery());
  if(activeView==='spin'){
-  const ensemble=spinEnsemble(s.index);
-  showPacketComparison(ensemble);hardwareSpinMap(t,s.index,p,ensemble);responsePlot(p,t)
+  showPacketComparison(spinEnsemble(s.index));
+  responsePlot(p,t)
  }else {schematic(s.tx);showScope(p,raw)}
  showTiming(p,t)}
 // Python applies an ideal rotation at the pulse center. Hold experiment time

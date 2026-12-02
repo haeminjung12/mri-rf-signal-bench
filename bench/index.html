@@ -25,7 +25,6 @@
   <figure class="samples-panel"><figcaption><span id="dataTitle">Sinogram</span></figcaption><canvas id="acquiredImage" aria-label="Acquired samples and selected acquisition"></canvas></figure>
   <figure class="recon-panel"><figcaption><span id="reconTitle">Reconstruction</span></figcaption><div class="image-empty" id="reconEmpty"></div><canvas id="reconImage" aria-label="Reconstruction from acquired data"></canvas></figure>
  </div>
- <details id="imageDetails"><summary>Additional plots</summary><div class="scan-extras">  <figure class="sum-panel"><figcaption>Common origin and vector sum</figcaption><canvas id="spinSum" aria-label="Voxel contributions at a common origin and their vector sum"></canvas></figure>  <figure class="projection-only radial-panel"><figcaption>Radial lines through k-space</figcaption><canvas id="radialPlot" aria-label="Acquired radial trajectories and current gradient moment"></canvas></figure></div></details>
  <p id="imageStatus" role="status"></p>
 </section>
 <section id="coilDesign" hidden aria-label="Lab 5 RF coil design">
@@ -87,7 +86,6 @@
  <section id="receiverCharacterization"></section>
 </div>
 <section id="spin" class="data-view" hidden>
-<div class="hardware-maps"><figure><figcaption>Field offset ΔB</figcaption><canvas id="benchField" aria-label="Field offset across the phantom"></canvas></figure><figure><figcaption>Phantom spin map <small id="benchSpinBasis">Arrow angle = phase · brightness = |Mxy|</small></figcaption><canvas id="benchSpins" aria-label="Transverse magnetization computed by the hardware experiment"></canvas></figure></div>
 <section class="packet-comparison"><div class="panelhead spread"><h2>Magnetization vectors</h2><span class="net-key">Net magnetization</span></div>
 <div class="packet-pair"><div><h3>Common origin</h3><canvas id="packets" tabindex="0" aria-label="Vectors sharing one origin. Drag or use arrow keys to rotate both views."></canvas></div>
 <div><h3>Planar array</h3><canvas id="spins" tabindex="0" aria-label="Same vectors with separated origins. Drag or use arrow keys to rotate both views."></canvas></div></div>
