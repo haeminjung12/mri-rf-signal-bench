@@ -148,20 +148,27 @@ const spatialImaging=(()=>{
  function text(c,s,x,y,color=ink.axis,align='left'){
   c.fillStyle=color;c.font='11px Menlo,monospace';c.textAlign=align;c.fillText(s,x,y);c.textAlign='left';
  }
- function gray(id,values,nx,ny,max,labels,selected=-1,aspect=1){
+ function grayFrame(id,labels,aspect=1){
   const [c,w,h]=surface(id),s=Math.min(w-68,h-25),width=s/Math.max(1,aspect),height=s*Math.min(1,aspect);
   const l=(w-width)/2,top=3+(s-height)/2;
-  const cellW=width/nx,cellH=height/ny;
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-   const v=values[j*nx+i];
-   if(v===null)c.fillStyle='#dce1e4';
-   else {const g=Math.round(240*Math.max(0,Math.min(1,v/(max||1))));c.fillStyle='rgb('+g+','+g+','+g+')'}
-   c.fillRect(l+i*cellW,top+j*cellH,cellW+.4,cellH+.4);
-  }
-  if(selected>=0){c.strokeStyle='#cb752b';c.lineWidth=1.5;c.strokeRect(l,top+selected*cellH,width,Math.max(1,cellH))}
   text(c,labels[0],w/2,h-5,ink.axis,'center');text(c,labels[1],l-4,top+11,ink.axis,'right');
   if(labels[2])text(c,labels[2],l-4,top+height,ink.axis,'right');
   return {c,l,top,width,height};
+ }
+ function grayRow(c,values,offset,nx,max,l,y,width,height){
+  const cellW=width/nx;
+  for(let i=0;i<nx;i++){
+   const v=values[offset+i];
+   if(v===null)c.fillStyle='#dce1e4';
+   else {const g=Math.round(240*Math.max(0,Math.min(1,v/(max||1))));c.fillStyle='rgb('+g+','+g+','+g+')'}
+   c.fillRect(l+i*cellW,y,cellW+.4,height+.4);
+  }
+ }
+ function gray(id,values,nx,ny,max,labels,selected=-1,aspect=1){
+  const frame=grayFrame(id,labels,aspect),{c,l,top,width,height}=frame,cellH=height/ny;
+  for(let j=0;j<ny;j++)grayRow(c,values,j*nx,nx,max,l,top+j*cellH,width,cellH);
+  if(selected>=0){c.strokeStyle='#cb752b';c.lineWidth=1.5;c.strokeRect(l,top+selected*cellH,width,Math.max(1,cellH))}
+  return frame;
  }
  function projectionProfile(leftLabel,rightLabel){
   const [c,w,h]=surface('profileImage'),l=54,r=w-10,top=14,b=h-27;
@@ -243,20 +250,25 @@ const spatialImaging=(()=>{
  };
  // Preserve the signed acquisition for recall. Its Radon orientation repeats
  // after 180°, with the detector coordinate reversed.
- function sinogramRow(angle){return 179-Math.floor(angle%180)}
+ function canonicalAngle(angle){return Number((angle%180).toFixed(8))%180}
+ function bandEnd(i){
+  const profiles=data.profiles;
+  return Math.min(profiles[i][0]+data.projectionStepDeg,profiles[i+1]?.[0]??180);
+ }
  function sinogram(){
-  const m=data.n,rows=180,values=Array(rows*m).fill(null),counts=Array(rows).fill(0);
-  for(const [angle,profile] of data.profiles){
-   const row=sinogramRow(angle);
-   counts[row]++;
-   for(let i=0;i<m;i++){
-    const offset=row*m+i;
-    values[offset]=(values[offset]??0)+profile[i];
+  const {c,l,top,width,height}=grayFrame('acquiredImage',['Position ±'+data.fov/2+' mm','180°','0°']);
+  c.fillStyle='#dce1e4';c.fillRect(l,top,width,height);
+  const selected=canonicalAngle(sessions.projection.index),scale=height/180;
+  // Each acquired angle starts a detector row. Stop at the next shot or the
+  // nominal angular step, whichever comes first, so sparse scans retain gaps.
+  for(const [i,[angle,profile]] of data.profiles.entries()){
+   const end=bandEnd(i),y=top+(180-end)*scale,rowHeight=(end-angle)*scale;
+   grayRow(c,profile,0,profile.length,data.whiteLevel*data.n,l,y,width,rowHeight);
+   if(!data.reference&&angle===selected){
+    c.fillStyle=ink.cursor;c.fillRect(l+width+2,y+rowHeight/2-1,5,2);
    }
   }
-  for(let i=0;i<values.length;i++)if(values[i]!==null)values[i]/=counts[Math.floor(i/m)];
-  gray('acquiredImage',values,m,rows,data.whiteLevel*m,['Position ±10 mm','180°','0°'],data.reference?-1:sinogramRow(sessions.projection.index));
-  get('acquiredImage').setAttribute('aria-label','Sinogram from 0 to 180 degrees. Each row averages recorded profiles in a one-degree bin.');
+  get('acquiredImage').setAttribute('aria-label','Sinogram of acquired magnitude projections from 0 to 180 degrees. Gray gaps mark missing angles.');
  }
  const scopeGrid='#bfc5c7';
  const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -598,14 +610,12 @@ const spatialImaging=(()=>{
    const step=data.n/2-1-Math.floor(y*data.n/size);
    if(sessions[mode].records.some(([idx])=>idx===step))recallScan(step);
   }else{
-   const row=Math.floor(y*180/size),session=sessions.projection;
-   let closest=null,distance=Infinity;
-   for(const [angle] of session.records){
-    if(angle<0)continue;
-    const delta=Math.abs(sinogramRow(angle)-row);
-    if(delta<distance || (delta===distance&&angle===session.index)){closest=angle;distance=delta}
-   }
-   if(distance<=Math.max(1,180*4/size))recallScan(closest);
+   const theta=Math.min(180-1e-10,180*(1-y/size));
+   const band=data.profiles.find(([angle],i)=>angle<=theta&&theta<bandEnd(i));
+   if(!band)return;
+   const session=sessions.projection;
+   const match=session.records.find(([angle])=>angle>=0&&canonicalAngle(angle)===band[0]);
+   if(match)recallScan(!data.reference&&canonicalAngle(session.index)===band[0]&&data.recorded?session.index:match[0]);
   }
 
  };

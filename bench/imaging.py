@@ -18,6 +18,7 @@ import stage1
 
 N = 32
 FOV = 20.0
+PROJECTION_STEP_DEG = 5
 DX = FOV/N
 GYRO = stage1.GAMMA_HZ_PER_T
 CENTERS = tuple((i-(N-1)/2)*DX for i in range(N))
@@ -714,7 +715,7 @@ def experiment(body):
         acquisition.update(averages=group['count'],trMs=tr,firstShot=group['shot']+1,lastInitialMz=last_mz)
         return line,curve,acquisition
     action=body['action']
-    indices={'inspect':(), 'acquire':(index,), 'series':(index,) if reference else allowed if cartesian else range(0,180,5)}.get(action)
+    indices={'inspect':(), 'acquire':(index,), 'series':(index,) if reference else allowed if cartesian else range(0,180,PROJECTION_STEP_DEG)}.get(action)
     if indices is None:raise ValueError('Unknown acquisition.')
     selected=None
     for i in indices:
@@ -805,6 +806,6 @@ def experiment(body):
     white_level=10*10**(59/20)*(48**2/base['referenceArea'])/(N*N)
     return dict(acquisitionHistory=train.saved(),teMs=te,trMs=tr,excitation='slice' if any(g) else 'volume',index=index,readStrengths=sorted(strengths.items()),recorded=recorded,n=N,fov=FOV,whiteLevel=white_level,section=section,cloud=cloud,normal=normal,u=u,v=v,offset=offset,
                 thickness=thick,readDir=read_dir,events=events,start=start,readMs=read_ms,readG=read_g,
-                profiles=profiles,receiverAcquisition=receiver_acquisition,echo=pairs(echo),echoCurve=pairs(echo_curve),projection=projection,recon=reconstruction,
+                profiles=profiles,projectionStepDeg=PROJECTION_STEP_DEG,receiverAcquisition=receiver_acquisition,echo=pairs(echo),echoCurve=pairs(echo_curve),projection=projection,recon=reconstruction,
                 records=[[i,pairs(line)] for i,line in sorted(records.items())], reference=reference,k=k,spin=spin,
                 readCount=count,readFov=read_fov,readPixel=None if reference else read_fov/count,**phase_info)
